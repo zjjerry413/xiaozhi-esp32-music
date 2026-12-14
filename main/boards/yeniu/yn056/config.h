@@ -4,11 +4,14 @@
 #include <driver/gpio.h>
 
 // 音频：ES8311 codec
-// 输入保持 16k（唤醒词/ASR 原生 16k，无需重采样）
-// 输出改为 24k：电台解码器固定输出 24k，若 codec 输出为 16k 则需 24k->16k
-// 重采样，esp_ae_rate_cvt 处理大预缓冲(144000 samples)时会触发 LoadProhibited
-// 崩溃。改为 24k 与解码器/参考板一致，绕开该重采样路径。
-#define AUDIO_INPUT_SAMPLE_RATE     16000
+// 输入/输出统一 24k，与参考板(xingzhi-cube-2.0tft-wifi)及电台解码器一致。
+// 重要：本 fork 的 Es8311AudioCodec 构造函数有硬断言
+//   assert(input_sample_rate_ == output_sample_rate_)  (es8311_audio_codec.cc:21)
+// 因此输入/输出采样率必须相等，设成 16k/24k 会开机即断言失败、无限重启。
+// 电台解码器固定输出 24k(radio_source_esp_adf.cc)，codec 输出同为 24k 时可
+// 直通播放，避开 24k->16k 重采样路径的 LoadProhibited 崩溃；麦克风 24k 输入
+// 走官方标准链路(唤醒词/AFE 内部处理)，参考板已验证稳定。
+#define AUDIO_INPUT_SAMPLE_RATE     24000
 #define AUDIO_OUTPUT_SAMPLE_RATE    24000
 
 #define AUDIO_I2S_GPIO_MCLK     GPIO_NUM_13
