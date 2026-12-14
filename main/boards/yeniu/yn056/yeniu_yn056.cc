@@ -105,20 +105,12 @@ private:
     }
 
     void InitializeButtons() {
-        // BOOT 键：启动配网 + 音乐播放时的暂停/停止控制
+        // BOOT 键（唤醒键）：保持原功能——单击对话/配网
+        // 播放控制已移到【音量+ 长按】，不影响语音唤醒
         boot_button_.OnClick([this]() {
             power_save_timer_->WakeUp();
             auto& app = Application::GetInstance();
-            // 音乐播放中：按一下暂停，再按一下停止
-            if (app.GetMusicStatus().active) {
-                if (!app.GetMusicStatus().paused) {
-                    app.PauseMusic();
-                } else {
-                    app.StopMusicPlayback();
-                }
-                return;
-            }
-            if (app.GetDeviceState() == kDeviceStateStarting) {
+            if (app.GetDeviceState() == kDeviceStateStarting && !WifiStation::GetInstance().IsConnected()) {
                 EnterWifiConfigMode();
                 return;
             }
@@ -138,6 +130,25 @@ private:
 
         volume_up_button_.OnLongPress([this]() {
             power_save_timer_->WakeUp();
+            auto& app = Application::GetInstance();
+            // 长按音量+ = 播放控制：电台停止 / 音乐暂停-恢复
+            // （电台是直播流无法真正暂停，只能停止；音乐可暂停/恢复切换）
+            if (app.IsRadioPlaying()) {
+                app.StopRadio();
+                GetDisplay()->ShowNotification("电台已停止");
+                return;
+            }
+            if (app.GetMusicStatus().active) {
+                if (app.GetMusicStatus().paused) {
+                    app.ResumeMusic();
+                    GetDisplay()->ShowNotification("继续播放");
+                } else {
+                    app.PauseMusic();
+                    GetDisplay()->ShowNotification("已暂停");
+                }
+                return;
+            }
+            // 未在播放：保持原功能，音量调到最大
             GetAudioCodec()->SetOutputVolume(100);
             GetDisplay()->ShowNotification(Lang::Strings::MAX_VOLUME);
         });
