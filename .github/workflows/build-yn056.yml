@@ -1,0 +1,46 @@
+name: Build Yeniu YN056
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'ci/yn056*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build yeniu/yn056 (WebDAV player)
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build YN056 firmware
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          python scripts/build.py yeniu/yn056 --name yn056 --language zh-CN --wake-word nihaoxiaozhi
+
+      - name: Collect firmware artifacts
+        shell: bash
+        run: |
+          mkdir -p yn056-firmware
+          cp build/merged-binary.bin yn056-firmware/ 2>/dev/null || true
+          cp build/xiaozhi.bin yn056-firmware/ 2>/dev/null || true
+          cp build/bootloader/bootloader.bin yn056-firmware/ 2>/dev/null || true
+          cp build/partition_table/partition-table.bin yn056-firmware/ 2>/dev/null || true
+          cp build/ota_data_initial.bin yn056-firmware/ 2>/dev/null || true
+          cp build/generated_assets.bin yn056-firmware/ 2>/dev/null || true
+          cp sdkconfig yn056-firmware/ 2>/dev/null || true
+          ls -lh yn056-firmware/
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: yn056-webdav-firmware_${{ github.sha }}
+          path: yn056-firmware/
+          if-no-files-found: error

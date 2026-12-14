@@ -454,6 +454,9 @@ choice BOARD_TYPE
     config BOARD_TYPE_XINGZHI_METAL_1_54_WIFI
         bool "Nologo Xingzhi Metal 1.54-inch Wi-Fi (无名科技星智)"
         depends on IDF_TARGET_ESP32S3
+    config BOARD_TYPE_YENIU_YN056
+        bool "Yeniu YN056 1.54-inch TFT Wi-Fi (野牛 YN056)"
+        depends on IDF_TARGET_ESP32S3
     config BOARD_TYPE_AI_VOX3
         bool "NullLab AI Vox V3"
         depends on IDF_TARGET_ESP32S3
