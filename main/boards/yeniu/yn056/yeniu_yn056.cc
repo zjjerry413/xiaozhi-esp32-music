@@ -213,7 +213,6 @@ public:
         InitializeSpi();
         InitializeButtons();
         InitializeSt7789Display();
-        InitializeWebSocketControlServer();
         GetBacklight()->RestoreBrightness();
     }
 
@@ -252,6 +251,12 @@ public:
             power_save_timer_->WakeUp();
         }
         WifiBoard::SetPowerSaveLevel(level);
+    }
+
+    virtual void StartNetwork() override {
+        WifiBoard::StartNetwork();
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        InitializeWebSocketControlServer();
     }
 };
 
