@@ -3,9 +3,13 @@
 
 #include <driver/gpio.h>
 
-// 音频：ES8311 codec，采样率沿用卖家原厂配置
+// 音频：ES8311 codec
+// 输入保持 16k（唤醒词/ASR 原生 16k，无需重采样）
+// 输出改为 24k：电台解码器固定输出 24k，若 codec 输出为 16k 则需 24k->16k
+// 重采样，esp_ae_rate_cvt 处理大预缓冲(144000 samples)时会触发 LoadProhibited
+// 崩溃。改为 24k 与解码器/参考板一致，绕开该重采样路径。
 #define AUDIO_INPUT_SAMPLE_RATE     16000
-#define AUDIO_OUTPUT_SAMPLE_RATE    16000
+#define AUDIO_OUTPUT_SAMPLE_RATE    24000
 
 #define AUDIO_I2S_GPIO_MCLK     GPIO_NUM_13
 #define AUDIO_I2S_GPIO_WS       GPIO_NUM_10
